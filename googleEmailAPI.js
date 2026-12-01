@@ -18,24 +18,41 @@ const transporter = nodemailer.createTransport({
     }
 });
 
+// Text typed into the website forms goes into an HTML email, so escape it:
+// otherwise someone could slip in markup or links.
+const escapeHtml = (value) =>
+    String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+
 const sendEmail = async (req, res) => {
     try {
-        const { name, email, message, website } = req.body;
+        // `phone` is optional: not every website sending to this server has a
+        // phone field (e.g. only some forms collect it).
+        const { name, email, phone, message, website } = req.body;
+        const hasPhone = Boolean(phone && String(phone).trim());
+
         // Email options
         const mailOptions = {
             from: emailAccount,
             to: emailAccount, // Receiving at the same address
-            subject: `Inquiries- ${website || 'Unknown source'}`,
+            // line breaks removed so a crafted value can't add email headers
+            subject: `Inquiries- ${String(website || 'Unknown source').replace(/[\r\n]+/g, ' ')}`,
             text: `
                 Name: ${name}
-                Email: ${email}
+                Email: ${email}${hasPhone ? `
+                Phone: ${phone}` : ''}
                 Message: ${message}
             `,
             html: `
-                <h3>New Inquiry from ${website}</h3>
-                <p><strong>Name:</strong> ${name}</p>
-                <p><strong>Email:</strong> ${email}</p>
-                <p><strong>Message:</strong> ${message}</p>
+                <h3>New Inquiry from ${escapeHtml(website)}</h3>
+                <p><strong>Name:</strong> ${escapeHtml(name)}</p>
+                <p><strong>Email:</strong> ${escapeHtml(email)}</p>
+                ${hasPhone ? `<p><strong>Phone:</strong> ${escapeHtml(phone)}</p>` : ''}
+                <p><strong>Message:</strong><br>${escapeHtml(message).replace(/\r?\n/g, '<br>')}</p>
             `
         };
 
