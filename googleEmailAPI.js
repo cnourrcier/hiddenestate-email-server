@@ -30,10 +30,11 @@ const escapeHtml = (value) =>
 
 const sendEmail = async (req, res) => {
     try {
-        // `phone` is optional: not every website sending to this server has a
-        // phone field (e.g. only some forms collect it).
-        const { name, email, phone, message, website } = req.body;
+        // `phone` and `referral` are optional: not every website sending to
+        // this server has those fields (e.g. only some forms collect them).
+        const { name, email, phone, referral, message, website } = req.body;
         const hasPhone = Boolean(phone && String(phone).trim());
+        const hasReferral = Boolean(referral && String(referral).trim());
 
         // Email options
         const mailOptions = {
@@ -44,7 +45,8 @@ const sendEmail = async (req, res) => {
             text: `
                 Name: ${name}
                 Email: ${email}${hasPhone ? `
-                Phone: ${phone}` : ''}
+                Phone: ${phone}` : ''}${hasReferral ? `
+                How they heard about us: ${referral}` : ''}
                 Message: ${message}
             `,
             html: `
@@ -52,6 +54,7 @@ const sendEmail = async (req, res) => {
                 <p><strong>Name:</strong> ${escapeHtml(name)}</p>
                 <p><strong>Email:</strong> ${escapeHtml(email)}</p>
                 ${hasPhone ? `<p><strong>Phone:</strong> ${escapeHtml(phone)}</p>` : ''}
+                ${hasReferral ? `<p><strong>How they heard about us:</strong> ${escapeHtml(referral)}</p>` : ''}
                 <p><strong>Message:</strong><br>${escapeHtml(message).replace(/\r?\n/g, '<br>')}</p>
             `
         };
